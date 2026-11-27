@@ -4,6 +4,10 @@
     {
       "source": "/",
       "destination": "/api/index"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/api/how-it-works"
     }
   ],
   "headers": [
