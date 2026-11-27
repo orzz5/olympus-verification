@@ -1,0 +1,14 @@
+{
+  "name": "olympus-vercel-verify",
+  "version": "1.0.0",
+  "description": "Open-source, privacy-first Discord OAuth2 (identify-only) verification frontend for Olympus Support Bot on Vercel.",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "check": "node -c lib/security.js && node -c lib/html.js && node -c api/index.js && node -c api/start.js && node -c api/callback.js"
+  },
+  "dependencies": {}
+}
