@@ -4,6 +4,7 @@ const {
   getBaseUrl,
   isHttpsRequest,
   isValidStateParam,
+  hashFingerprint,
   generateOAuthNonce,
   createContextCookieValue,
   buildSetCookieHeader,
@@ -54,6 +55,7 @@ module.exports = async function handler(req, res) {
 
   let state = '';
   let turnstileToken = '';
+  let rawFp = '';
 
   if (req.method === 'POST') {
     let body;
@@ -71,6 +73,7 @@ module.exports = async function handler(req, res) {
       );
     }
     state = typeof body.state === 'string' ? body.state : '';
+    rawFp = typeof body.fp === 'string' ? body.fp : '';
     turnstileToken =
       typeof body['cf-turnstile-response'] === 'string'
         ? body['cf-turnstile-response'].trim()
@@ -156,9 +159,11 @@ module.exports = async function handler(req, res) {
   const redirectUri = `${baseUrl}/api/callback`;
   const oauthNonce = generateOAuthNonce();
   const webhookSecret = process.env.VERIFY_WEBHOOK_SECRET.trim();
+  const ipPepper = (process.env.VERIFY_IP_PEPPER || '').trim();
+  const fpHash = hashFingerprint(rawFp, ipPepper || webhookSecret);
 
-  // Bind the OlyBot state token and OAuth CSRF nonce inside an HMAC-signed HttpOnly cookie
-  const cookieValue = createContextCookieValue(state, oauthNonce, webhookSecret);
+  // Bind the OlyBot state token, OAuth CSRF nonce, and hashed device fingerprint inside an HMAC-signed HttpOnly cookie
+  const cookieValue = createContextCookieValue(state, oauthNonce, webhookSecret, fpHash);
   res.setHeader('Set-Cookie', buildSetCookieHeader(cookieValue, isHttpsRequest(req)));
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Referrer-Policy', 'no-referrer');

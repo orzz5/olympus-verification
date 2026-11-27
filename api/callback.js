@@ -5,7 +5,9 @@ const {
   getBaseUrl,
   isHttpsRequest,
   timingSafeEqualStrings,
+  extractClientIp,
   hashClientIp,
+  checkVpnProxyCheck,
   signWebhookBody,
   verifyContextCookieValue,
   parseCookies,
@@ -209,8 +211,9 @@ module.exports = async function handler(req, res) {
     );
   }
 
-  // 3. Hash client IP strictly in RAM with HMAC-SHA256; raw IP is NEVER logged, stored, or sent
+  // 3. Hash client IP strictly in RAM with HMAC-SHA256 & run fail-open VPN check (2.5s timeout); raw IP is NEVER logged, stored, or sent to OlyBot
   const ipPepper = process.env.VERIFY_IP_PEPPER.trim();
+  const rawIpInRam = extractClientIp(req);
   const ipHash = hashClientIp(req, ipPepper);
   if (!ipHash) {
     console.error('[verify/callback] Unable to derive client IP hash');
@@ -224,6 +227,7 @@ module.exports = async function handler(req, res) {
       })
     );
   }
+  const vpnCheck = await checkVpnProxyCheck(rawIpInRam);
 
   // 4. Build signed webhook payload and POST to OlyBot with 10s timeout
   const timestamp = Date.now();
@@ -237,6 +241,9 @@ module.exports = async function handler(req, res) {
     username,
     state: ctx.state,
     ipHash,
+    fpHash: ctx.fpHash || null,
+    isVpn: Boolean(vpnCheck.isVpn),
+    vpnType: vpnCheck.vpnType || null,
     timestamp,
   };
   const rawBody = JSON.stringify(payload);

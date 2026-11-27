@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const { getQueryParams, isValidStateParam } = require('../lib/security');
 const { sendHtml, renderVerifyPage, renderResultPage } = require('../lib/html');
 
@@ -34,12 +35,15 @@ module.exports = async function handler(req, res) {
   }
 
   const turnstileSiteKey = (process.env.TURNSTILE_SITE_KEY || '').trim();
+  const scriptNonce = crypto.randomBytes(16).toString('base64');
   const html = renderVerifyPage({
     state: rawState,
     turnstileSiteKey,
+    scriptNonce,
   });
 
   return sendHtml(res, 200, html, {
     allowTurnstile: Boolean(turnstileSiteKey),
+    scriptNonce,
   });
 };
